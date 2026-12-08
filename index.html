@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lista da Feira - sua feira, sem surpresa</title>
+  <meta name="description" content="Controle suas compras de supermercado, gerencie seu ticket mensal e acompanhe seu histórico sem surpresas." />
+  <meta name="theme-color" content="#16A34A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lista da Feira" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            emeraldBrand: {
+              50: '#F0FDF4',
+              100: '#DCFCE7',
+              500: '#22C55E',
+              600: '#16A34A',
+              700: '#15803D',
+              800: '#166534',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Ocultar barra de rolagem mantendo funcionalidade */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animações suaves */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+
+    /* Efeito de toque em botões */
+    .tap-scale:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F8FAFC] select-none pb-24">
+
+  <!-- ================= MENU LATERAL (DRAWER) ================= -->
+  <div id="drawer-backdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden transition-opacity"></div>
+  <aside id="app-drawer" class="fixed top-0 left-0 bottom-0 w-72 bg-white z-50 shadow-2xl transform -translate-x-full transition-transform duration-300 ease-out flex flex-col justify-between rounded-r-3xl">
+    <div>
+      <!-- Cabeçalho Drawer -->
+      <div class="p-6 bg-gradient-to-br from-[#16A34A] to-[#15803D] text-white rounded-tr-3xl">
+        <div class="flex items-center justify-between mb-4">
+          <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shadow-inner">
+            🛒
+          </div>
+          <button onclick="toggleDrawer(false)" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <h2 class="font-display font-bold text-xl leading-tight">Lista da Feira</h2>
+        <p class="text-emerald-100 text-xs mt-0.5">sua feira, sem surpresa</p>
+      </div>
+
+      <!-- Links de Navegação -->
+      <nav class="p-4 space-y-1.5">
+        <button onclick="navigateTo('home')" class="drawer-nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-left font-medium text-slate-700 hover:bg-emerald-50 hover:text-[#16A34A] transition" data-tab="home">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span>Início & Compras</span>
+        </button>
+
+        <button onclick="navigateTo('cart')" class="drawer-nav-btn w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left font-medium text-slate-700 hover:bg-emerald-50 hover:text-[#16A34A] transition" data-tab="cart">
+          <div class="flex items-center gap-3.5">
+            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            <span>Carrinho Atual</span>
+          </div>
+          <span id="drawer-cart-badge" class="bg-[#16A34A] text-white text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button onclick="navigateTo('history')" class="drawer-nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-left font-medium text-slate-700 hover:bg-emerald-50 hover:text-[#16A34A] transition" data-tab="history">
+          <i data-lucide="receipt" class="w-5 h-5"></i>
+          <span>Histórico de Compras</span>
+        </button>
+
+        <button onclick="navigateTo('dashboard')" class="drawer-nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-left font-medium text-slate-700 hover:bg-emerald-50 hover:text-[#16A34A] transition" data-tab="dashboard">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          <span>Painel / Dashboard</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Rodapé Drawer: PWA / Backup -->
+    <div class="p-4 border-t border-slate-100 space-y-2">
+      <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden w-full flex items-center justify-center gap-2 bg-emerald-50 text-[#16A34A] border border-emerald-200 font-semibold text-xs py-3 px-4 rounded-2xl hover:bg-emerald-100 transition">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Instalar App no Celular</span>
+      </button>
+      <button onclick="openTicketModal(); toggleDrawer(false);" class="w-full flex items-center justify-center gap-2 bg-slate-100 text-slate-700 font-semibold text-xs py-3 px-4 rounded-2xl hover:bg-slate-200 transition">
+        <i data-lucide="wallet" class="w-4 h-4"></i>
+        <span>Configurar Saldo / Ticket</span>
+      </button>
+      <p class="text-[11px] text-center text-slate-400 pt-1">Dados salvos automaticamente no aparelho</p>
+    </div>
+  </aside>
+
+  <!-- ================= CABEÇALHO FIXO SUPERIOR ================= -->
+  <header class="sticky top-0 z-30 bg-[#F8FAFC]/90 backdrop-blur-md px-4 pt-3.5 pb-2.5 border-b border-slate-200/60">
+    <div class="max-w-lg mx-auto flex items-center justify-between">
+      <!-- Botão Hambúrguer -->
+      <button onclick="toggleDrawer(true)" aria-label="Abrir menu" class="w-11 h-11 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-slate-700 hover:bg-slate-50 tap-scale transition">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Título Central -->
+      <div class="text-center cursor-pointer" onclick="navigateTo('home')">
+        <h1 class="font-display font-extrabold text-lg text-slate-900 tracking-tight leading-none">Lista da Feira</h1>
+        <p class="text-[11px] font-medium text-slate-500 mt-0.5">sua feira, sem surpresa</p>
+      </div>
+
+      <!-- Botão Carrinho Superior -->
+      <button onclick="navigateTo('cart')" aria-label="Ver carrinho" class="relative w-11 h-11 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-slate-700 hover:bg-slate-50 tap-scale transition">
+        <i data-lucide="shopping-cart" class="w-5 h-5 text-slate-700"></i>
+        <span id="header-cart-badge" class="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#16A34A] text-white text-[11px] font-bold flex items-center justify-center shadow-sm border-2 border-[#F8FAFC]">
+          0
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= CONTAINER PRINCIPAL ================= -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-3">
+
+    <!-- ==================== ABA 1: INÍCIO (COMPRAS) ==================== -->
+    <section id="view-home" class="space-y-5 animate-fade-in">
+
+      <!-- Barra de Busca -->
+      <div class="flex items-center gap-2.5">
+        <div class="relative flex-1">
+          <span class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input
+            type="text"
+            id="search-input"
+            oninput="handleSearch(this.value)"
+            placeholder="Buscar produto (ex: arroz, café, leite)..."
+            class="w-full pl-10 pr-9 py-3 bg-white border border-slate-200/90 rounded-2xl text-sm text-slate-800 placeholder-slate-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#16A34A]/30 focus:border-[#16A34A] transition"
+          />
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600">
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <button onclick="openCustomProductModal()" title="Novo item personalizado" class="w-12 h-12 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white flex items-center justify-center shadow-sm shadow-emerald-600/20 tap-scale transition shrink-0">
+          <i data-lucide="plus" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Cartão Verde Principal: Gestão de Saldo / Ticket Mensal -->
+      <div id="balance-card" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#16A34A] via-[#16A34A] to-[#15803D] p-5 text-white shadow-lg shadow-emerald-700/20 transition-all duration-300">
+        <!-- Marca d'água decorativa de cupom fiscal -->
+        <div class="absolute -right-3 -bottom-4 opacity-15 pointer-events-none">
+          <svg width="110" height="120" viewBox="0 0 110 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M15 10C15 4.47715 19.4772 0 25 0H85C90.5228 0 95 4.47715 95 10V115L82 106L69 115L55 106L41 115L28 106L15 115V10Z" fill="white"/>
+            <rect x="28" y="22" width="54" height="8" rx="4" fill="#16A34A"/>
+            <rect x="28" y="40" width="38" height="8" rx="4" fill="#16A34A"/>
+            <rect x="28" y="58" width="48" height="8" rx="4" fill="#16A34A"/>
+            <rect x="28" y="76" width="32" height="8" rx="4" fill="#16A34A"/>
+          </svg>
+        </div>
+
+        <div class="relative z-10">
+          <div class="flex items-center justify-between">
+            <span id="balance-label" class="text-xs font-semibold uppercase tracking-wider text-emerald-100">
+              Saldo Disponível do Ticket
+            </span>
+            <span id="ticket-total-badge" class="text-[11px] font-semibold bg-black/15 px-2.5 py-1 rounded-full text-emerald-50">
+              Ticket: R$ 0,00
+            </span>
+          </div>
+
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <h2 id="available-balance-display" class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight">
+              R$ 0,00
+            </h2>
+          </div>
+
+          <!-- Resumo rápido: No Carrinho vs Já Gasto no Mês -->
+          <div class="mt-3 pt-3 border-t border-white/15 grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white/10 rounded-xl px-3 py-2">
+              <span class="text-emerald-100 block text-[11px]">No carrinho agora</span>
+              <span id="card-cart-total" class="font-bold text-sm">R$ 0,00</span>
+            </div>
+            <div class="bg-white/10 rounded-xl px-3 py-2">
+              <span class="text-emerald-100 block text-[11px]">Já finalizado no mês</span>
+              <span id="card-month-spent" class="font-bold text-sm">R$ 0,00</span>
+            </div>
+          </div>
+
+          <!-- Botão Definir Valor da Recarga -->
+          <div class="mt-4 flex items-center justify-between gap-2">
+            <button onclick="openTicketModal()" class="inline-flex items-center gap-1.5 bg-white text-[#16A34A] hover:bg-emerald-50 font-bold text-xs px-4 py-2.5 rounded-full shadow-sm tap-scale transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Recarregar / Ajustar saldo</span>
+            </button>
+
+            <button id="quick-go-cart-btn" onclick="navigateTo('cart')" class="hidden inline-flex items-center gap-1.5 bg-black/20 hover:bg-black/30 text-white font-semibold text-xs px-3.5 py-2.5 rounded-full transition">
+              <span>Ver carrinho</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção Categorias -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display font-bold text-base text-slate-900">Categorias</h3>
+          <span class="text-xs text-slate-400">toque para filtrar</span>
+        </div>
+
+        <div id="categories-container" class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Seção Mais Usados (1 toque) -->
+      <div id="most-used-section">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="font-display font-bold text-base text-slate-900">Mais usados</h3>
+          <span class="text-xs text-slate-400">toque para adicionar</span>
+        </div>
+
+        <div id="most-used-container" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Grade de Produtos da Categoria / Busca -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <h3 id="products-section-title" class="font-display font-bold text-base text-slate-900">Mercearia</h3>
+            <span id="products-count-badge" class="text-xs font-semibold bg-slate-200/70 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <button onclick="openCustomProductModal()" class="text-xs font-bold text-[#16A34A] hover:underline flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo Item
+          </button>
+        </div>
+
+        <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <!-- Cards de Mercadorias renderizados via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 2: CARRINHO ATUAL ==================== -->
+    <section id="view-cart" class="hidden space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-extrabold text-xl text-slate-900">Carrinho Atual</h2>
+          <p class="text-xs text-slate-500">Confira os itens antes de finalizar a compra</p>
+        </div>
+        <button id="clear-cart-btn" onclick="confirmClearCart()" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl transition flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Limpar
+        </button>
+      </div>
+
+      <!-- Mini Barra de Impacto no Ticket -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-xs flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-medium text-slate-500 block">Saldo restante após esta compra</span>
+          <span id="cart-remaining-ticket" class="font-display font-extrabold text-lg text-[#16A34A]">R$ 0,00</span>
+        </div>
+        <div class="text-right">
+          <span class="text-[11px] font-medium text-slate-500 block">Total do Carrinho</span>
+          <span id="cart-subtotal-top" class="font-display font-extrabold text-lg text-slate-900">R$ 0,00</span>
+        </div>
+      </div>
+
+      <!-- Lista de Itens no Carrinho -->
+      <div id="cart-items-list" class="space-y-2.5">
+        <!-- Renderizado via JS -->
+      </div>
+
+      <!-- Estado Vazio do Carrinho -->
+      <div id="cart-empty-state" class="hidden bg-white border border-slate-200/70 rounded-3xl p-8 text-center shadow-xs">
+        <div class="w-16 h-16 rounded-full bg-emerald-50 text-3xl flex items-center justify-center mx-auto mb-3">
+          🛒
+        </div>
+        <h3 class="font-display font-bold text-slate-800 text-base">Seu carrinho está vazio</h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+          Volte para o início, escolha as categorias e toque nos produtos para informar o preço e adicionar.
+        </p>
+        <button onclick="navigateTo('home')" class="mt-5 inline-flex items-center gap-2 bg-[#16A34A] hover:bg-[#15803D] text-white font-bold text-xs px-5 py-3 rounded-2xl shadow-sm tap-scale transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Escolher Mercadorias</span>
+        </button>
+      </div>
+
+      <!-- Resumo e Botão Finalizar e Salvar Compra -->
+      <div id="cart-checkout-box" class="hidden bg-white border border-slate-200/90 rounded-3xl p-5 shadow-md space-y-4">
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between text-slate-500">
+            <span>Quantidade de itens</span>
+            <span id="checkout-total-units" class="font-semibold text-slate-800">0 unidades</span>
+          </div>
+          <div class="flex justify-between text-slate-500">
+            <span>Ticket configurado</span>
+            <span id="checkout-ticket-val" class="font-semibold text-slate-800">R$ 0,00</span>
+          </div>
+          <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
+            <span class="font-bold text-slate-900">Total a Pagar</span>
+            <span id="checkout-grand-total" class="font-display font-extrabold text-2xl text-[#16A34A]">R$ 0,00</span>
+          </div>
+        </div>
+
+        <button onclick="finalizePurchase()" class="w-full py-4 px-5 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-display font-bold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 tap-scale transition">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          <span>Finalizar e Salvar Compra</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 3: HISTÓRICO DE COMPRAS ==================== -->
+    <section id="view-history" class="hidden space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-extrabold text-xl text-slate-900">Histórico de Compras</h2>
+          <p class="text-xs text-slate-500">Toque em uma compra para ver os itens detalhados</p>
+        </div>
+        <span id="history-count-pill" class="bg-emerald-100 text-[#16A34A] text-xs font-bold px-3 py-1 rounded-full">
+          0 compras
+        </span>
+      </div>
+
+      <div id="history-list" class="space-y-3">
+        <!-- Renderizado via JS -->
+      </div>
+
+      <div id="history-empty-state" class="hidden bg-white border border-slate-200/70 rounded-3xl p-8 text-center shadow-xs">
+        <div class="w-16 h-16 rounded-full bg-amber-50 text-3xl flex items-center justify-center mx-auto mb-3">
+          🧾
+        </div>
+        <h3 class="font-display font-bold text-slate-800 text-base">Nenhuma compra salva ainda</h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+          Quando você finalizar uma compra no carrinho, ela ficará registrada aqui com data, hora e todos os itens.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 4: PAINEL / DASHBOARD ==================== -->
+    <section id="view-dashboard" class="hidden space-y-5 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-extrabold text-xl text-slate-900">Painel de Gastos</h2>
+          <p class="text-xs text-slate-500">Acompanhe seus indicadores financeiros</p>
+        </div>
+        <span id="dashboard-current-month-badge" class="bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-xl capitalize">
+          Dezembro 2026
+        </span>
+      </div>
+
+      <!-- Grade de 4 KPIs -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- KPI 1: Gastos do Mês -->
+        <div class="bg-white border border-slate-200/80 rounded-3xl p-4 shadow-xs">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-[#16A34A] flex items-center justify-center mb-2.5">
+            <i data-lucide="calendar-check" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-500 block">Gastos do Mês</span>
+          <strong id="kpi-month-spent" class="font-display font-extrabold text-lg text-slate-900 mt-0.5 block">R$ 0,00</strong>
+        </div>
+
+        <!-- KPI 2: Idas ao Supermercado no Mês -->
+        <div class="bg-white border border-slate-200/80 rounded-3xl p-4 shadow-xs">
+          <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-2.5">
+            <i data-lucide="store" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-500 block">Idas ao Mercado (Mês)</span>
+          <strong id="kpi-month-trips" class="font-display font-extrabold text-lg text-slate-900 mt-0.5 block">0 idas</strong>
+        </div>
+
+        <!-- KPI 3: Ticket Médio -->
+        <div class="bg-white border border-slate-200/80 rounded-3xl p-4 shadow-xs">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2.5">
+            <i data-lucide="calculator" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-500 block">Ticket Médio</span>
+          <strong id="kpi-avg-ticket" class="font-display font-extrabold text-lg text-slate-900 mt-0.5 block">R$ 0,00</strong>
+        </div>
+
+        <!-- KPI 4: Total do Período -->
+        <div class="bg-white border border-slate-200/80 rounded-3xl p-4 shadow-xs">
+          <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-2.5">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-500 block">Total do Período</span>
+          <strong id="kpi-total-period" class="font-display font-extrabold text-lg text-slate-900 mt-0.5 block">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <!-- Gasto por Mês (Gráfico de Barras Comparativo) -->
+      <div class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900">Gasto por Mês</h3>
+            <p class="text-xs text-slate-500">Evolução mensal das suas compras salvas</p>
+          </div>
+          <i data-lucide="bar-chart-2" class="w-5 h-5 text-[#16A34A]"></i>
+        </div>
+
+        <div id="monthly-chart-container" class="space-y-3 pt-1">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Resumo de Gastos por Categoria no Mês -->
+      <div class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs space-y-3">
+        <h3 class="font-display font-bold text-base text-slate-900">Distribuição por Categoria (Mês)</h3>
+        <div id="category-breakdown-container" class="space-y-2.5">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= BARRA DE NAVEGAÇÃO INFERIOR FIXA ================= -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2 py-1.5 shadow-[0_-4px_20px_rgba(15,23,42,0.04)]">
+    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1">
+      <button onclick="navigateTo('home')" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#16A34A] transition" data-tab="home">
+        <span class="text-xl leading-none mb-1">🏠</span>
+        <span class="text-[11px] font-bold">Início</span>
+      </button>
+
+      <button onclick="navigateTo('cart')" class="bottom-nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 hover:text-slate-800 transition" data-tab="cart">
+        <div class="relative">
+          <span class="text-xl leading-none mb-1 block">🛒</span>
+          <span id="bottom-cart-badge" class="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#16A34A] text-white text-[10px] font-bold flex items-center justify-center">
+            0
+          </span>
+        </div>
+        <span class="text-[11px] font-semibold">Carrinho</span>
+      </button>
+
+      <button onclick="navigateTo('history')" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 hover:text-slate-800 transition" data-tab="history">
+        <span class="text-xl leading-none mb-1">📜</span>
+        <span class="text-[11px] font-semibold">Histórico</span>
+      </button>
+
+      <button onclick="navigateTo('dashboard')" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 hover:text-slate-800 transition" data-tab="dashboard">
+        <span class="text-xl leading-none mb-1">📊</span>
+        <span class="text-[11px] font-semibold">Painel</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= MODAL 1: ADICIONAR / EDITAR ITEM NO CARRINHO ================= -->
+  <div id="item-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-slide-up">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div id="modal-item-icon" class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-2xl">
+            🍚
+          </div>
+          <div>
+            <h3 id="modal-item-name" class="font-display font-extrabold text-lg text-slate-900">Arroz</h3>
+            <span id="modal-item-category" class="text-xs font-medium text-slate-500">Mercearia</span>
+          </div>
+        </div>
+        <button onclick="closeItemModal()" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitItemToCart(event)" class="space-y-4">
+        <!-- Valor Unitário -->
+        <div>
+          <label for="modal-item-price" class="block text-xs font-bold text-slate-700 mb-1.5">
+            Valor Unitário (R$)
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-4 flex items-center font-bold text-slate-400">R$</span>
+            <input
+              type="number"
+              id="modal-item-price"
+              step="0.01"
+              min="0.01"
+              required
+              inputmode="decimal"
+              placeholder="0,00"
+              oninput="updateModalSubtotal()"
+              class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-display font-bold text-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#16A34A] focus:bg-white transition"
+            />
+          </div>
+        </div>
+
+        <!-- Quantidade -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Quantidade</label>
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl p-1.5">
+            <button type="button" onclick="adjustModalQty(-1)" class="w-11 h-11 rounded-xl bg-white shadow-xs flex items-center justify-center text-slate-700 font-bold text-xl hover:bg-slate-100 tap-scale">
+              −
+            </button>
+            <span id="modal-item-qty" class="font-display font-extrabold text-xl text-slate-900">1</span>
+            <button type="button" onclick="adjustModalQty(1)" class="w-11 h-11 rounded-xl bg-[#16A34A] text-white shadow-xs flex items-center justify-center font-bold text-xl hover:bg-[#15803D] tap-scale">
+              +
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtotal em tempo real + Preview do Saldo -->
+        <div class="bg-emerald-50/80 border border-emerald-200/70 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-medium text-emerald-800 block">Subtotal deste item</span>
+            <strong id="modal-item-subtotal" class="font-display font-extrabold text-lg text-[#16A34A]">R$ 0,00</strong>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] font-medium text-slate-500 block">Saldo após adicionar</span>
+            <strong id="modal-balance-preview" class="font-display font-bold text-sm text-slate-800">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-4 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-display font-bold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 tap-scale transition">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span>Adicionar ao Carrinho</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: DEFINIR VALOR DO TICKET / RECARGA ================= -->
+  <div id="ticket-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-slide-up">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-[#16A34A] flex items-center justify-center">
+            <i data-lucide="wallet" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-extrabold text-lg text-slate-900">Recarga / Saldo do Ticket</h3>
+            <p class="text-xs text-slate-500">Adicione uma nova recarga ou redefina o limite</p>
+          </div>
+        </div>
+        <button onclick="closeTicketModal()" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Seletor de Modo: Adicionar Recarga vs Redefinir Total -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mb-4">
+        <button type="button" id="mode-add-btn" onclick="setTicketModalMode('add')" class="py-2 px-3 rounded-xl text-xs font-bold bg-white text-[#16A34A] shadow-xs transition">
+          + Adicionar Recarga
+        </button>
+        <button type="button" id="mode-set-btn" onclick="setTicketModalMode('set')" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+          Redefinir Total
+        </button>
+      </div>
+
+      <!-- Resumo do Saldo Atual -->
+      <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 mb-4 flex items-center justify-between text-xs">
+        <div>
+          <span class="text-slate-500 block">Saldo disponível hoje</span>
+          <strong id="modal-current-remaining" class="font-display font-extrabold text-sm text-slate-900">R$ 0,00</strong>
+        </div>
+        <div class="text-right">
+          <span class="text-slate-500 block">Novo saldo disponível</span>
+          <strong id="modal-new-remaining" class="font-display font-extrabold text-sm text-[#16A34A]">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <form onsubmit="saveTicketBudget(event)" class="space-y-4">
+        <div>
+          <label id="ticket-input-label" for="ticket-input" class="block text-xs font-bold text-slate-700 mb-1.5">
+            Valor da nova recarga a somar (R$)
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-4 flex items-center font-bold text-slate-400">R$</span>
+            <input
+              type="number"
+              id="ticket-input"
+              step="0.01"
+              min="0.01"
+              required
+              inputmode="decimal"
+              placeholder="0,00"
+              oninput="updateTicketPreview()"
+              class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-display font-bold text-2xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#16A34A] focus:bg-white transition"
+            />
+          </div>
+        </div>
+
+        <!-- Atalhos rápidos de valor -->
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" onclick="setQuickTicket(100)" class="py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-[#16A34A] font-semibold text-xs text-slate-700 transition">
+            + R$ 100
+          </button>
+          <button type="button" onclick="setQuickTicket(250)" class="py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-[#16A34A] font-semibold text-xs text-slate-700 transition">
+            + R$ 250
+          </button>
+          <button type="button" onclick="setQuickTicket(500)" class="py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-[#16A34A] font-semibold text-xs text-slate-700 transition">
+            + R$ 500
+          </button>
+          <button type="button" onclick="setQuickTicket(1000)" class="py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-[#16A34A] font-semibold text-xs text-slate-700 transition">
+            + R$ 1.000
+          </button>
+        </div>
+
+        <button id="ticket-submit-btn" type="submit" class="w-full py-4 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-display font-bold text-sm shadow-lg shadow-emerald-600/25 tap-scale transition">
+          Confirmar Recarga
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: NOVO ITEM PERSONALIZADO ================= -->
+  <div id="custom-product-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-slide-up">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-display font-extrabold text-lg text-slate-900">Novo Item Personalizado</h3>
+          <p class="text-xs text-slate-500">Cadastre um produto na sua lista</p>
+        </div>
+        <button onclick="closeCustomProductModal()" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveCustomProduct(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Nome do Produto</label>
+          <input
+            type="text"
+            id="custom-prod-name"
+            required
+            placeholder="Ex: Azeite de Oliva, Queijo Mussarela..."
+            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#16A34A]"
+          />
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Categoria</label>
+            <select id="custom-prod-cat" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#16A34A]">
+              <option value="mercearia">Mercearia</option>
+              <option value="laticinios">Laticínios & Frios</option>
+              <option value="bebidas">Bebidas</option>
+              <option value="verduras">Verduras & Legumes</option>
+              <option value="frutas">Frutas</option>
+              <option value="carnes">Carnes & Açougue</option>
+              <option value="limpeza">Limpeza & Utilidades</option>
+              <option value="higiene">Higiene Pessoal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Ícone</label>
+            <select id="custom-prod-icon" class="w-full px-3 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-lg text-center focus:outline-none focus:ring-2 focus:ring-[#16A34A]">
+              <option value="📦">📦</option>
+              <option value="🛒">🛒</option>
+              <option value="🥫">🥫</option>
+              <option value="🧀">🧀</option>
+              <option value="🥩">🥩</option>
+              <option value="🥬">🥬</option>
+              <option value="🧃">🧃</option>
+              <option value="🧼">🧼</option>
+              <option value="🍪">🍪</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-display font-bold text-sm shadow-md tap-scale transition">
+          Salvar e Selecionar Preço
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE CONFIRMAÇÃO CUSTOMIZADO (SEM ALERT/CONFIRM) ================= -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center space-y-4 animate-fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 id="confirm-title" class="font-display font-bold text-lg text-slate-900">Limpar carrinho?</h3>
+        <p id="confirm-desc" class="text-xs text-slate-500 mt-1">Todos os itens atuais serão removidos.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <button onclick="closeConfirmModal()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+          Cancelar
+        </button>
+        <button id="confirm-yes-btn" class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition">
+          Sim, confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST DE NOTIFICAÇÃO ================= -->
+  <div id="toast-notification" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2">
+      <span id="toast-icon">✅</span>
+      <span id="toast-message">Item adicionado!</span>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT DA APLICAÇÃO + PWA ================= -->
+  <script>
+    // =========================================================================
+    // 2. CATÁLOGO INICIAL DE CATEGORIAS E MERCADORIAS (ESTILO 3D CLAY)
+    // =========================================================================
+    const FLUENT_3D_BASE = 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis';
+
+    const CATEGORIES = [
+      {
+        id: 'mercearia',
+        name: 'Mercearia',
+        icon: '🧺',
+        img3d: `${FLUENT_3D_BASE}/Objects/Basket.png`,
+        bg: 'bg-[#FFF7ED]',
+        text: 'text-amber-700'
+      },
+      {
+        id: 'laticinios',
+        name: 'Laticínios',
+        icon: '🥛',
+        img3d: `${FLUENT_3D_BASE}/Food/Glass%20of%20Milk.png`,
+        bg: 'bg-[#EFF6FF]',
+        text: 'text-blue-700'
+      },
+      {
+        id: 'bebidas',
+        name: 'Bebidas',
+        icon: '🥤',
+        img3d: `${FLUENT_3D_BASE}/Food/Cup%20with%20Straw.png`,
+        bg: 'bg-[#F5F3FF]',
+        text: 'text-purple-700'
+      },
+      {
+        id: 'verduras',
+        name: 'Verduras',
+        icon: '🥦',
+        img3d: `${FLUENT_3D_BASE}/Food/Broccoli.png`,
+        bg: 'bg-[#ECFDF5]',
+        text: 'text-emerald-700'
+      },
+      {
+        id: 'frutas',
+        name: 'Frutas',
+        icon: '🍌',
+        img3d: `${FLUENT_3D_BASE}/Food/Banana.png`,
+        bg: 'bg-[#FEF9C3]',
+        text: 'text-yellow-700'
+      },
+      {
+        id: 'carnes',
+        name: 'Carnes',
+        icon: '🍗',
+        img3d: `${FLUENT_3D_BASE}/Food/Cut%20of%20Meat.png`,
+        bg: 'bg-[#FFF1F2]',
+        text: 'text-rose-700'
+      },
+      {
+        id: 'limpeza',
+        name: 'Limpeza',
+        icon: '🧴',
+        img3d: `${FLUENT_3D_BASE}/Objects/Sponge.png`,
+        bg: 'bg-[#F0F9FF]',
+        text: 'text-sky-700'
+      },
+      {
+        id: 'higiene',
+        name: 'Higiene',
+        icon: '🧼',
+        img3d: `${FLUENT_3D_BASE}/Objects/Soap.png`,
+        bg: 'bg-[#FDF4FF]',
+        text: 'text-fuchsia-700'
+      }
+    ];
+
+    const DEFAULT_PRODUCTS = [
+      // ---------------- MERCEARIA (INCLUINDO PÃES E BOLACHAS) ----------------
+      { id: 'p1', name: 'Arroz', category: 'mercearia', unit: 'Pct 5kg', suggestedPrice: 27.90, icon: '🍚', img3d: `${FLUENT_3D_BASE}/Food/Cooked%20Rice.png`, popular: true },
+      { id: 'p2', name: 'Feijão', category: 'mercearia', unit: 'Pct 1kg', suggestedPrice: 8.50, icon: '🫘', img3d: `${FLUENT_3D_BASE}/Food/Beans.png`, popular: true },
+      { id: 'p3', name: 'Óleo', category: 'mercearia', unit: '900ml', suggestedPrice: 7.49, icon: '🫗', img3d: `${FLUENT_3D_BASE}/Food/Pouring%20Liquid.png`, popular: false },
+      { id: 'p4', name: 'Macarrão', category: 'mercearia', unit: '500g', suggestedPrice: 4.29, icon: '🍝', img3d: `${FLUENT_3D_BASE}/Food/Spaghetti.png`, popular: false },
+      { id: 'p5', name: 'Sal', category: 'mercearia', unit: '1kg', suggestedPrice: 2.89, icon: '🧂', img3d: `${FLUENT_3D_BASE}/Food/Salt.png`, popular: false },
+      { id: 'p6', name: 'Açúcar', category: 'mercearia', unit: 'Pct 5kg', suggestedPrice: 18.90, icon: '🍬', img3d: `${FLUENT_3D_BASE}/Food/Candy.png`, popular: false },
+      { id: 'p7', name: 'Café', category: 'mercearia', unit: '500g', suggestedPrice: 19.90, icon: '☕', img3d: `${FLUENT_3D_BASE}/Food/Hot%20Beverage.png`, popular: true },
+      { id: 'p8', name: 'Farinha de trigo', category: 'mercearia', unit: '1kg', suggestedPrice: 5.49, icon: '🌾', img3d: `${FLUENT_3D_BASE}/Animals/Sheaf%20of%20Rice.png`, popular: false },
+      { id: 'p_filtro_cafe', name: 'Filtro para café', category: 'mercearia', unit: 'Cx 30un', suggestedPrice: 4.99, icon: '🤎', img3d: `${FLUENT_3D_BASE}/Food/Teacup%20Without%20Handle.png`, popular: false },
+      { id: 'p10', name: 'Molho de Tomate', category: 'mercearia', unit: '300g', suggestedPrice: 2.99, icon: '🥫', img3d: `${FLUENT_3D_BASE}/Food/Canned%20Food.png`, popular: false },
+      { id: 'p9', name: 'Pães', category: 'mercearia', unit: 'Pacote / Kg', suggestedPrice: 9.50, icon: '🍞', img3d: `${FLUENT_3D_BASE}/Food/Bread.png`, popular: true },
+      { id: 'p11', name: 'Bolachas', category: 'mercearia', unit: 'Pacote', suggestedPrice: 4.50, icon: '🍪', img3d: `${FLUENT_3D_BASE}/Food/Cookie.png`, popular: false },
+
+      // ---------------- LATICÍNIOS & FRIOS ----------------
+      { id: 'p12', name: 'Leite', category: 'laticinios', unit: 'Caixa 1L', suggestedPrice: 5.29, icon: '🥛', img3d: `${FLUENT_3D_BASE}/Food/Glass%20of%20Milk.png`, popular: true },
+      { id: 'p27', name: 'Manteiga', category: 'laticinios', unit: 'Pote 200g', suggestedPrice: 11.90, icon: '🧈', img3d: `${FLUENT_3D_BASE}/Food/Butter.png`, popular: false },
+      { id: 'p_frios', name: 'Frios', category: 'laticinios', unit: 'Bandeja 200g', suggestedPrice: 12.90, icon: '🧀', img3d: `${FLUENT_3D_BASE}/Food/Cheese%20Wedge.png`, popular: false },
+      { id: 'p16', name: 'Iogurtes', category: 'laticinios', unit: 'Bandeja / 1L', suggestedPrice: 8.90, icon: '🍶', img3d: `${FLUENT_3D_BASE}/Food/Baby%20Bottle.png`, popular: false },
+      { id: 'p25', name: 'Ovos', category: 'laticinios', unit: 'Cartela 20un', suggestedPrice: 16.50, icon: '🥚', img3d: `${FLUENT_3D_BASE}/Food/Egg.png`, popular: true },
+
+      // ---------------- BEBIDAS ----------------
+      { id: 'p_bebidas_geladas', name: 'Bebidas geladas', category: 'bebidas', unit: 'Garrafa 2L', suggestedPrice: 9.99, icon: '🧊', img3d: `${FLUENT_3D_BASE}/Food/Ice.png`, popular: false },
+      { id: 'p13', name: 'Suco', category: 'bebidas', unit: 'Caixa 1L', suggestedPrice: 6.90, icon: '🧃', img3d: `${FLUENT_3D_BASE}/Food/Beverage%20Box.png`, popular: false },
+      { id: 'p14', name: 'Refrigerante', category: 'bebidas', unit: 'Pet 2L', suggestedPrice: 9.49, icon: '🥤', img3d: `${FLUENT_3D_BASE}/Food/Cup%20with%20Straw.png`, popular: false },
+      { id: 'p15', name: 'Água Mineral', category: 'bebidas', unit: '1,5L', suggestedPrice: 3.20, icon: '💧', img3d: `${FLUENT_3D_BASE}/Travel%20and%20places/Droplet.png`, popular: false },
+
+      // ---------------- VERDURAS & LEGUMES ----------------
+      { id: 'p19', name: 'Batatas', category: 'verduras', unit: 'Kg', suggestedPrice: 5.99, icon: '🥔', img3d: `${FLUENT_3D_BASE}/Food/Potato.png`, popular: false },
+      { id: 'p_cenoura', name: 'Cenoura', category: 'verduras', unit: 'Kg', suggestedPrice: 4.99, icon: '🥕', img3d: `${FLUENT_3D_BASE}/Food/Carrot.png`, popular: false },
+      { id: 'p18', name: 'Tomate', category: 'verduras', unit: 'Kg', suggestedPrice: 7.99, icon: '🍅', img3d: `${FLUENT_3D_BASE}/Food/Tomato.png`, popular: false },
+      { id: 'p20', name: 'Cebola', category: 'verduras', unit: 'Kg', suggestedPrice: 5.49, icon: '🧅', img3d: `${FLUENT_3D_BASE}/Food/Onion.png`, popular: false },
+      { id: 'p21', name: 'Alface', category: 'verduras', unit: 'Unidade', suggestedPrice: 3.50, icon: '🥬', img3d: `${FLUENT_3D_BASE}/Food/Leafy%20Green.png`, popular: false },
+
+      // ---------------- FRUTAS ----------------
+      { id: 'p17', name: 'Banana', category: 'frutas', unit: 'Kg', suggestedPrice: 5.99, icon: '🍌', img3d: `${FLUENT_3D_BASE}/Food/Banana.png`, popular: true },
+      { id: 'p22', name: 'Maçã', category: 'frutas', unit: 'Kg', suggestedPrice: 9.90, icon: '🍎', img3d: `${FLUENT_3D_BASE}/Food/Red%20Apple.png`, popular: false },
+      { id: 'p_laranja', name: 'Laranja', category: 'frutas', unit: 'Kg', suggestedPrice: 4.80, icon: '🍊', img3d: `${FLUENT_3D_BASE}/Food/Tangerine.png`, popular: false },
+
+      // ---------------- CARNES & AÇOUGUE ----------------
+      { id: 'p24', name: 'Carne', category: 'carnes', unit: 'Kg', suggestedPrice: 36.90, icon: '🥩', img3d: `${FLUENT_3D_BASE}/Food/Cut%20of%20Meat.png`, popular: false },
+      { id: 'p23', name: 'Frango', category: 'carnes', unit: 'Kg', suggestedPrice: 18.90, icon: '🍗', img3d: `${FLUENT_3D_BASE}/Food/Poultry%20Leg.png`, popular: true },
+
+      // ---------------- LIMPEZA & UTILIDADES ----------------
+      { id: 'p30', name: 'Detergente', category: 'limpeza', unit: '500ml', suggestedPrice: 2.69, icon: '🫧', img3d: `${FLUENT_3D_BASE}/Objects/Bubbles.png`, popular: false },
+      { id: 'p29', name: 'Sabão líquido', category: 'limpeza', unit: 'Galão 3L', suggestedPrice: 26.90, icon: '🧺', img3d: `${FLUENT_3D_BASE}/Objects/Basket.png`, popular: false },
+      { id: 'p_amaciante', name: 'Amaciante', category: 'limpeza', unit: '2L', suggestedPrice: 14.90, icon: '🌸', img3d: `${FLUENT_3D_BASE}/Animals/Cherry%20Blossom.png`, popular: false },
+      { id: 'p34', name: 'Água sanitária', category: 'limpeza', unit: '2L', suggestedPrice: 6.50, icon: '🧴', img3d: `${FLUENT_3D_BASE}/Objects/Lotion%20Bottle.png`, popular: false },
+      { id: 'p_multiuso', name: 'Limpador multiuso', category: 'limpeza', unit: '500ml', suggestedPrice: 5.90, icon: '✨', img3d: `${FLUENT_3D_BASE}/Objects/Sponge.png`, popular: false },
+      { id: 'p_alcool', name: 'Álcool', category: 'limpeza', unit: '1L', suggestedPrice: 8.50, icon: '🧪', img3d: `${FLUENT_3D_BASE}/Objects/Test%20Tube.png`, popular: false },
+      { id: 'p_sacos_lixo', name: 'Sacos de lixo', category: 'limpeza', unit: 'Rolo 30un', suggestedPrice: 9.90, icon: '🗑️', img3d: `${FLUENT_3D_BASE}/Objects/Wastebasket.png`, popular: false },
+      { id: 'p_papel_toalha', name: 'Papel toalha', category: 'limpeza', unit: 'Pct 2 rolos', suggestedPrice: 6.49, icon: '🧻', img3d: `${FLUENT_3D_BASE}/Objects/Roll%20of%20Paper.png`, popular: false },
+      { id: 'p_inseticida', name: 'Inseticida', category: 'limpeza', unit: 'Aerossol 360ml', suggestedPrice: 13.90, icon: '🦟', img3d: `${FLUENT_3D_BASE}/Animals/Mosquito.png`, popular: false },
+
+      // ---------------- HIGIENE PESSOAL ----------------
+      { id: 'p_shampoo', name: 'Shampoo', category: 'higiene', unit: 'Frasco 400ml', suggestedPrice: 15.90, icon: '🧴', img3d: `${FLUENT_3D_BASE}/Objects/Lotion%20Bottle.png`, popular: false },
+      { id: 'p_condicionador', name: 'Condicionador', category: 'higiene', unit: 'Frasco 400ml', suggestedPrice: 17.50, icon: '💆', img3d: `${FLUENT_3D_BASE}/Objects/Lotion%20Bottle.png`, popular: false },
+      { id: 'p33', name: 'Sabonete', category: 'higiene', unit: 'Unidade 90g', suggestedPrice: 2.99, icon: '🧼', img3d: `${FLUENT_3D_BASE}/Objects/Soap.png`, popular: false },
+      { id: 'p31', name: 'Papel higiênico', category: 'higiene', unit: 'Fardo 12un', suggestedPrice: 18.90, icon: '🧻', img3d: `${FLUENT_3D_BASE}/Objects/Roll%20of%20Paper.png`, popular: false },
+      { id: 'p32', name: 'Pasta de dente', category: 'higiene', unit: 'Tubo 90g', suggestedPrice: 4.99, icon: '🪥', img3d: `${FLUENT_3D_BASE}/Objects/Toothbrush.png`, popular: false },
+      { id: 'p_desodorante', name: 'Desodorante', category: 'higiene', unit: 'Aerossol 150ml', suggestedPrice: 12.90, icon: '💨', img3d: `${FLUENT_3D_BASE}/Travel%20and%20places/Dashing%20Away.png`, popular: false }
+    ];
+
+    // =========================================================================
+    // 3. ESTADO DA APLICAÇÃO & PERSISTÊNCIA (LOCALSTORAGE)
+    // =========================================================================
+    const STORAGE_KEY = 'lista_da_feira_state_v1';
+
+    let state = {
+      ticketBudget: 1000.00, // Valor padrão inicial (pode ser editado a qualquer momento)
+      cart: [],              // [{ id, productId, name, category, icon, price, qty }]
+      history: [],           // [{ id, dateISO, monthKey, monthLabel, total, items: [...] }]
+      customProducts: [],    // Produtos adicionados pelo usuário
+      activeCategory: 'mercearia',
+      searchQuery: '',
+      activeTab: 'home'
+    };
+
+    let selectedProductForModal = null;
+    let modalQty = 1;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          // Migra caso o usuário estivesse com 'padaria' selecionada anteriormente
+          if (state.activeCategory === 'padaria') {
+            state.activeCategory = 'mercearia';
+          }
+          if (Array.isArray(state.customProducts)) {
+            state.customProducts = state.customProducts.map(p =>
+              p.category === 'padaria' ? { ...p, category: 'mercearia' } : p
+            );
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao ler localStorage:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Erro ao salvar no localStorage:', err);
+      }
+    }
+
+    // =========================================================================
+    // 4. UTILITÁRIOS DE FORMATAÇÃO E CÁLCULOS FINANCEIROS
+    // =========================================================================
+    function formatBRL(value) {
+      return Number(value || 0).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      });
+    }
+
+    function getCurrentMonthKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function getMonthLabel(dateObj = new Date()) {
+      return dateObj.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    }
+
+    function getAllProducts() {
+      return [...DEFAULT_PRODUCTS, ...state.customProducts];
+    }
+
+    function getCategoryName(catId) {
+      const cat = CATEGORIES.find(c => c.id === catId);
+      return cat ? cat.name : 'Outros';
+    }
+
+    function getCartTotal() {
+      return state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+    }
+
+    function getCartUnitsCount() {
+      return state.cart.reduce((sum, item) => sum + item.qty, 0);
+    }
+
+    function getCurrentMonthSpent() {
+      const currentKey = getCurrentMonthKey();
+      return state.history
+        .filter(purchase => purchase.monthKey === currentKey)
+        .reduce((sum, purchase) => sum + purchase.total, 0);
+    }
+
+    // Saldo disponível = Ticket Mensal - (Gastos já finalizados no mês + Carrinho atual)
+    function getRemainingTicketBalance() {
+      const monthSpent = getCurrentMonthSpent();
+      const cartTotal = getCartTotal();
+      return state.ticketBudget - monthSpent - cartTotal;
+    }
+
+    // =========================================================================
+    // 5. RENDERIZAÇÃO DA INTERFACE
+    // =========================================================================
+    function renderAll() {
+      updateBalanceCard();
+      updateBadges();
+      renderCategories();
+      renderMostUsed();
+      renderProductsGrid();
+      renderCartView();
+      renderHistoryView();
+      renderDashboardView();
+      lucide.createIcons();
+    }
+
+    function updateBadges() {
+      const count = getCartUnitsCount();
+      document.getElementById('header-cart-badge').textContent = count;
+      document.getElementById('bottom-cart-badge').textContent = count;
+      document.getElementById('drawer-cart-badge').textContent = count;
+    }
+
+    function updateBalanceCard() {
+      const remaining = getRemainingTicketBalance();
+      const cartTotal = getCartTotal();
+      const monthSpent = getCurrentMonthSpent();
+
+      const cardEl = document.getElementById('balance-card');
+      const balanceDisplay = document.getElementById('available-balance-display');
+      const labelEl = document.getElementById('balance-label');
+      const quickCartBtn = document.getElementById('quick-go-cart-btn');
+
+      document.getElementById('ticket-total-badge').textContent = `Ticket: ${formatBRL(state.ticketBudget)}`;
+      document.getElementById('card-cart-total').textContent = formatBRL(cartTotal);
+      document.getElementById('card-month-spent').textContent = formatBRL(monthSpent);
+      balanceDisplay.textContent = formatBRL(remaining);
+
+      // Mostra atalho rápido para o carrinho se houver itens
+      if (state.cart.length > 0) {
+        quickCartBtn.classList.remove('hidden');
+      } else {
+        quickCartBtn.classList.add('hidden');
+      }
+
+      // Alerta visual caso o saldo fique negativo ou baixo (< 15% do ticket)
+      cardEl.classList.remove(
+        'from-[#16A34A]', 'via-[#16A34A]', 'to-[#15803D]', 'shadow-emerald-700/20',
+        'from-amber-500', 'via-amber-500', 'to-orange-600', 'shadow-amber-700/20',
+        'from-rose-600', 'via-rose-600', 'to-red-700', 'shadow-rose-700/25'
+      );
+
+      if (remaining < 0) {
+        cardEl.classList.add('from-rose-600', 'via-rose-600', 'to-red-700', 'shadow-rose-700/25');
+        labelEl.textContent = '⚠️ Limite do Ticket Ultrapassado';
+      } else if (state.ticketBudget > 0 && remaining <= state.ticketBudget * 0.15) {
+        cardEl.classList.add('from-amber-500', 'via-amber-500', 'to-orange-600', 'shadow-amber-700/20');
+        labelEl.textContent = '⚡ Atenção: Saldo Quase no Fim';
+      } else {
+        cardEl.classList.add('from-[#16A34A]', 'via-[#16A34A]', 'to-[#15803D]', 'shadow-emerald-700/20');
+        labelEl.textContent = 'Saldo Disponível do Ticket';
+      }
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categories-container');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const isSelected = state.activeCategory === cat.id && !state.searchQuery;
+        return `
+          <button
+            onclick="selectCategory('${cat.id}')"
+            class="flex flex-col items-center shrink-0 w-[86px] p-2 rounded-2xl transition tap-scale ${
+              isSelected
+                ? 'bg-white ring-2 ring-[#16A34A] shadow-sm'
+                : 'bg-white/80 hover:bg-white border border-slate-200/60'
+            }"
+          >
+            <div class="w-12 h-12 rounded-2xl ${cat.bg} flex items-center justify-center mb-1.5 shadow-inner overflow-hidden">
+              <img src="${cat.img3d}" alt="${cat.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-9 h-9 object-contain drop-shadow-sm" />
+              <span class="hidden text-2xl">${cat.icon}</span>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight line-clamp-2">
+              ${cat.name}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderMostUsed() {
+      const section = document.getElementById('most-used-section');
+      if (state.searchQuery.trim() !== '') {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+
+      const popularItems = getAllProducts().filter(p => p.popular);
+      const container = document.getElementById('most-used-container');
+
+      container.innerHTML = popularItems.map(item => `
+        <button
+          onclick="openItemModal('${item.id}')"
+          class="inline-flex items-center gap-2 shrink-0 bg-white hover:bg-emerald-50 border border-slate-200/80 px-3.5 py-2.5 rounded-full shadow-2xs tap-scale transition"
+        >
+          <span class="text-base">${item.icon}</span>
+          <span class="text-xs font-bold text-slate-800">${item.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderProductsGrid() {
+      const grid = document.getElementById('products-grid');
+      const titleEl = document.getElementById('products-section-title');
+      const countBadge = document.getElementById('products-count-badge');
+
+      const allProducts = getAllProducts();
+      let filtered = [];
+
+      if (state.searchQuery.trim() !== '') {
+        const q = state.searchQuery.toLowerCase().trim();
+        filtered = allProducts.filter(p =>
+          p.name.toLowerCase().includes(q) ||
+          getCategoryName(p.category).toLowerCase().includes(q)
+        );
+        titleEl.textContent = `Resultados para "${state.searchQuery}"`;
+      } else {
+        filtered = allProducts.filter(p => p.category === state.activeCategory);
+        titleEl.textContent = getCategoryName(state.activeCategory);
+      }
+
+      countBadge.textContent = filtered.length;
+
+      // Cartão especial "Outro item (nome livre)" para criar/renomear na hora dentro da categoria
+      const quickCustomCardHTML = !state.searchQuery.trim() ? `
+        <button
+          onclick="openCustomProductModal()"
+          class="relative bg-white/80 hover:bg-emerald-50/60 border-2 border-dashed border-emerald-400/80 rounded-2xl p-3 flex flex-col justify-between text-left tap-scale transition group"
+        >
+          <div class="w-full h-14 rounded-2xl bg-emerald-50/80 group-hover:bg-white flex items-center justify-center mb-2 transition">
+            <span class="text-2xl">✏️</span>
+          </div>
+          <div>
+            <span class="font-bold text-xs text-[#16A34A] line-clamp-1 block">Item avulso</span>
+            <span class="text-[10px] text-slate-500 block">Digitar nome e R$</span>
+          </div>
+          <div class="mt-2 pt-1.5 border-t border-emerald-100 flex items-center justify-between w-full">
+            <span class="text-[11px] font-bold text-[#16A34A]">Nome livre</span>
+            <span class="w-6 h-6 rounded-full bg-[#16A34A] text-white flex items-center justify-center text-sm font-bold shadow-xs">
+              +
+            </span>
+          </div>
+        </button>
+      ` : '';
+
+      if (filtered.length === 0 && state.searchQuery.trim() !== '') {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white border border-slate-200/80 rounded-3xl p-6 text-center">
+            <p class="text-sm font-semibold text-slate-700">Nenhum produto encontrado</p>
+            <p class="text-xs text-slate-400 mt-1">Toque no botão "+ Novo Item" para cadastrar agora.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(prod => {
+        // Verifica se já está no carrinho para exibir indicador
+        const inCart = state.cart.find(c => c.productId === prod.id);
+        const unitLabel = prod.unit || 'Unidade';
+        const priceDisplay = inCart
+          ? formatBRL(inCart.price * inCart.qty)
+          : (prod.suggestedPrice ? formatBRL(prod.suggestedPrice) : 'Informar R$');
+
+        return `
+          <button
+            onclick="openItemModal('${prod.id}')"
+            class="relative bg-white hover:bg-emerald-50/40 border ${inCart ? 'border-[#16A34A] ring-1 ring-[#16A34A]/30' : 'border-slate-200/80'} rounded-2xl p-3 flex flex-col justify-between text-left shadow-2xs tap-scale transition group"
+          >
+            ${inCart ? `
+              <span class="absolute top-2 right-2 bg-[#16A34A] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">
+                ${inCart.qty}x
+              </span>
+            ` : ''}
+            <div class="w-full h-14 rounded-2xl bg-[#FAF6F0] group-hover:bg-white flex items-center justify-center mb-2 transition overflow-hidden">
+              ${prod.img3d ? `
+                <img src="${prod.img3d}" alt="${prod.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-11 h-11 object-contain drop-shadow-sm" />
+                <span class="hidden text-2xl">${prod.icon}</span>
+              ` : `<span class="text-2xl">${prod.icon}</span>`}
+            </div>
+            <div>
+              <span class="font-bold text-xs text-slate-800 line-clamp-1 block">${prod.name}</span>
+              <span class="text-[10px] text-slate-400 block">${unitLabel}</span>
+            </div>
+            <div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between w-full">
+              <span class="text-xs font-extrabold ${inCart ? 'text-[#16A34A]' : 'text-slate-700'}">
+                ${priceDisplay}
+              </span>
+              <span class="w-6 h-6 rounded-full bg-[#16A34A] text-white flex items-center justify-center text-sm font-bold shadow-xs">
+                +
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('') + quickCustomCardHTML;
+    }
+
+    function renderCartView() {
+      const listEl = document.getElementById('cart-items-list');
+      const emptyEl = document.getElementById('cart-empty-state');
+      const checkoutBox = document.getElementById('cart-checkout-box');
+      const clearBtn = document.getElementById('clear-cart-btn');
+
+      const cartTotal = getCartTotal();
+      const remaining = getRemainingTicketBalance();
+
+      document.getElementById('cart-subtotal-top').textContent = formatBRL(cartTotal);
+      const remEl = document.getElementById('cart-remaining-ticket');
+      remEl.textContent = formatBRL(remaining);
+      remEl.className = `font-display font-extrabold text-lg ${remaining < 0 ? 'text-rose-600' : 'text-[#16A34A]'}`;
+
+      if (state.cart.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        checkoutBox.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      checkoutBox.classList.remove('hidden');
+      clearBtn.classList.remove('hidden');
+
+      document.getElementById('checkout-total-units').textContent = `${getCartUnitsCount()} item(ns)`;
+      document.getElementById('checkout-ticket-val').textContent = formatBRL(state.ticketBudget);
+      document.getElementById('checkout-grand-total').textContent = formatBRL(cartTotal);
+
+      listEl.innerHTML = state.cart.map(item => `
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-2xs flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-slate-50 flex items-center justify-center text-2xl shrink-0">
+              ${item.icon}
+            </div>
+            <div class="min-w-0">
+              <h4 class="font-bold text-sm text-slate-900 truncate">${item.name}</h4>
+              <p class="text-[11px] text-slate-500">
+                ${formatBRL(item.price)} un. • <span class="text-slate-400">${getCategoryName(item.category)}</span>
+              </p>
+              <p class="font-display font-extrabold text-sm text-[#16A34A] mt-0.5">
+                ${formatBRL(item.price * item.qty)}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="updateCartItemQty('${item.id}', -1)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center tap-scale">
+              −
+            </button>
+            <span class="w-6 text-center font-bold text-xs text-slate-900">${item.qty}</span>
+            <button onclick="updateCartItemQty('${item.id}', 1)" class="w-8 h-8 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-[#16A34A] font-bold flex items-center justify-center tap-scale">
+              +
+            </button>
+            <button onclick="removeCartItem('${item.id}')" title="Remover" class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center ml-1 tap-scale">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderHistoryView() {
+      const listEl = document.getElementById('history-list');
+      const emptyEl = document.getElementById('history-empty-state');
+      const pillEl = document.getElementById('history-count-pill');
+
+      pillEl.textContent = `${state.history.length} compra(s)`;
+
+      if (state.history.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      listEl.innerHTML = state.history.map((purchase, idx) => {
+        const d = new Date(purchase.dateISO);
+        const formattedDate = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const formattedTime = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const totalUnits = purchase.items.reduce((acc, i) => acc + i.qty, 0);
+
+        return `
+          <div class="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-2xs">
+            <button onclick="toggleHistoryDetails('hist-${purchase.id}')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50/70 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-[#16A34A] font-display font-extrabold text-sm flex items-center justify-center">
+                  #${state.history.length - idx}
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm text-slate-900">${formattedDate}</span>
+                    <span class="text-[11px] text-slate-400">às ${formattedTime}</span>
+                  </div>
+                  <span class="text-xs text-slate-500">${totalUnits} item(ns) comprados</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="font-display font-extrabold text-base text-[#16A34A]">
+                  ${formatBRL(purchase.total)}
+                </span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+              </div>
+            </button>
+
+            <!-- Lista de itens expansível -->
+            <div id="hist-${purchase.id}" class="hidden px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/60 space-y-2">
+              ${purchase.items.map(item => `
+                <div class="flex items-center justify-between text-xs py-1">
+                  <div class="flex items-center gap-2">
+                    <span>${item.icon}</span>
+                    <span class="font-semibold text-slate-700">${item.qty}x ${item.name}</span>
+                  </div>
+                  <span class="font-bold text-slate-800">${formatBRL(item.price * item.qty)}</span>
+                </div>
+              `).join('')}
+              <div class="pt-2 border-t border-slate-200/70 flex justify-end">
+                <button onclick="deleteHistoryEntry('${purchase.id}')" class="text-[11px] font-semibold text-rose-600 hover:underline flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i> Excluir registro
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDashboardView() {
+      const currentMonthKey = getCurrentMonthKey();
+      document.getElementById('dashboard-current-month-badge').textContent = getMonthLabel();
+
+      const monthPurchases = state.history.filter(p => p.monthKey === currentMonthKey);
+      const monthSpent = monthPurchases.reduce((s, p) => s + p.total, 0);
+      const monthTrips = monthPurchases.length;
+
+      const totalPeriod = state.history.reduce((s, p) => s + p.total, 0);
+      const totalTrips = state.history.length;
+      const avgTicket = totalTrips > 0 ? (totalPeriod / totalTrips) : 0;
+
+      document.getElementById('kpi-month-spent').textContent = formatBRL(monthSpent);
+      document.getElementById('kpi-month-trips').textContent = `${monthTrips} ${monthTrips === 1 ? 'ida' : 'idas'}`;
+      document.getElementById('kpi-avg-ticket').textContent = formatBRL(avgTicket);
+      document.getElementById('kpi-total-period').textContent = formatBRL(totalPeriod);
+
+      // Agrupar gastos por mês
+      const monthlyMap = {};
+      // Sempre garante que o mês atual apareça no gráfico
+      monthlyMap[currentMonthKey] = {
+        label: getMonthLabel(),
+        total: 0,
+        trips: 0
+      };
+
+      state.history.forEach(p => {
+        if (!monthlyMap[p.monthKey]) {
+          monthlyMap[p.monthKey] = {
+            label: p.monthLabel || p.monthKey,
+            total: 0,
+            trips: 0
+          };
+        }
+        monthlyMap[p.monthKey].total += p.total;
+        monthlyMap[p.monthKey].trips += 1;
+      });
+
+      const sortedKeys = Object.keys(monthlyMap).sort().reverse();
+      const maxMonthVal = Math.max(...sortedKeys.map(k => monthlyMap[k].total), 1);
+
+      const chartContainer = document.getElementById('monthly-chart-container');
+      chartContainer.innerHTML = sortedKeys.map(key => {
+        const entry = monthlyMap[key];
+        const pct = Math.min(100, Math.round((entry.total / maxMonthVal) * 100));
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-700 capitalize">${entry.label} <span class="text-slate-400 font-normal">(${entry.trips}x)</span></span>
+              <span class="font-display font-extrabold text-slate-900">${formatBRL(entry.total)}</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-[#16A34A] to-[#22C55E] rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Breakdown por Categoria no Mês Atual
+      const catTotals = {};
+      CATEGORIES.forEach(c => catTotals[c.id] = 0);
+      monthPurchases.forEach(p => {
+        p.items.forEach(item => {
+          const cid = item.category || 'mercearia';
+          catTotals[cid] = (catTotals[cid] || 0) + (item.price * item.qty);
+        });
+      });
+
+      const catContainer = document.getElementById('category-breakdown-container');
+      if (monthSpent === 0) {
+        catContainer.innerHTML = `<p class="text-xs text-slate-400">Finalize uma compra neste mês para visualizar os gastos por categoria.</p>`;
+      } else {
+        catContainer.innerHTML = CATEGORIES.map(cat => {
+          const val = catTotals[cat.id] || 0;
+          const pct = Math.round((val / monthSpent) * 100);
+          return `
+            <div class="flex items-center justify-between text-xs py-1">
+              <div class="flex items-center gap-2">
+                <span class="text-base">${cat.icon}</span>
+                <span class="font-semibold text-slate-700">${cat.name}</span>
+              </div>
+              <div class="text-right">
+                <span class="font-bold text-slate-900">${formatBRL(val)}</span>
+                <span class="text-[11px] text-slate-400 ml-1">(${pct}%)</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 6. INTERAÇÕES, MODAIS E FLUXO DE COMPRAS
+    // =========================================================================
+    function toggleDrawer(open) {
+      const drawer = document.getElementById('app-drawer');
+      const backdrop = document.getElementById('drawer-backdrop');
+      if (open) {
+        backdrop.classList.remove('hidden');
+        drawer.classList.remove('-translate-x-full');
+      } else {
+        drawer.classList.add('-translate-x-full');
+        setTimeout(() => backdrop.classList.add('hidden'), 250);
+      }
+    }
+
+    function navigateTo(tabName) {
+      state.activeTab = tabName;
+      toggleDrawer(false);
+
+      ['home', 'cart', 'history', 'dashboard'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+        } else {
+          viewEl.classList.add('hidden');
+        }
+      });
+
+      // Atualiza destaque na barra inferior
+      document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('text-[#16A34A]', 'bg-emerald-50/70');
+          btn.classList.remove('text-slate-500');
+        } else {
+          btn.classList.remove('text-[#16A34A]', 'bg-emerald-50/70');
+          btn.classList.add('text-slate-500');
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderAll();
+    }
+
+    function selectCategory(catId) {
+      state.activeCategory = catId;
+      state.searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderCategories();
+      renderMostUsed();
+      renderProductsGrid();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val;
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (val.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderCategories();
+      renderMostUsed();
+      renderProductsGrid();
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderCategories();
+      renderMostUsed();
+      renderProductsGrid();
+    }
+
+    // --- Modal Adicionar Item ---
+    function openItemModal(productId) {
+      const prod = getAllProducts().find(p => p.id === productId);
+      if (!prod) return;
+
+      selectedProductForModal = prod;
+      const existingInCart = state.cart.find(c => c.productId === prod.id);
+
+      modalQty = existingInCart ? existingInCart.qty : 1;
+      document.getElementById('modal-item-icon').textContent = prod.icon;
+      document.getElementById('modal-item-name').textContent = prod.name;
+      document.getElementById('modal-item-category').textContent = getCategoryName(prod.category);
+      document.getElementById('modal-item-qty').textContent = modalQty;
+
+      const priceInput = document.getElementById('modal-item-price');
+      priceInput.value = existingInCart ? existingInCart.price.toFixed(2) : '';
+
+      updateModalSubtotal();
+
+      const modal = document.getElementById('item-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => priceInput.focus(), 100);
+    }
+
+    function closeItemModal() {
+      const modal = document.getElementById('item-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      selectedProductForModal = null;
+    }
+
+    function adjustModalQty(delta) {
+      modalQty = Math.max(1, modalQty + delta);
+      document.getElementById('modal-item-qty').textContent = modalQty;
+      updateModalSubtotal();
+    }
+
+    function updateModalSubtotal() {
+      const priceVal = parseFloat(document.getElementById('modal-item-price').value) || 0;
+      const subtotal = priceVal * modalQty;
+      document.getElementById('modal-item-subtotal').textContent = formatBRL(subtotal);
+
+      // Calcula saldo prévio descontando o valor antigo deste item (se já estava no carrinho)
+      let currentRemaining = getRemainingTicketBalance();
+      if (selectedProductForModal) {
+        const existing = state.cart.find(c => c.productId === selectedProductForModal.id);
+        if (existing) {
+          currentRemaining += (existing.price * existing.qty);
+        }
+      }
+      const previewBalance = currentRemaining - subtotal;
+      const previewEl = document.getElementById('modal-balance-preview');
+      previewEl.textContent = formatBRL(previewBalance);
+      previewEl.className = `font-display font-bold text-sm ${previewBalance < 0 ? 'text-rose-600' : 'text-slate-800'}`;
+    }
+
+    function submitItemToCart(e) {
+      e.preventDefault();
+      if (!selectedProductForModal) return;
+
+      const price = parseFloat(document.getElementById('modal-item-price').value);
+      if (isNaN(price) || price <= 0) {
+        showToast('Informe um valor válido maior que zero', '⚠️');
+        return;
+      }
+
+      const existingIdx = state.cart.findIndex(c => c.productId === selectedProductForModal.id);
+      if (existingIdx > -1) {
+        state.cart[existingIdx].price = price;
+        state.cart[existingIdx].qty = modalQty;
+      } else {
+        state.cart.push({
+          id: 'c_' + Date.now(),
+          productId: selectedProductForModal.id,
+          name: selectedProductForModal.name,
+          category: selectedProductForModal.category,
+          icon: selectedProductForModal.icon,
+          price: price,
+          qty: modalQty
+        });
+      }
+
+      saveState();
+      const addedName = selectedProductForModal.name;
+      closeItemModal();
+      renderAll();
+      showToast(`${addedName} adicionado ao carrinho!`, '🛒');
+    }
+
+    // --- Ações no Carrinho ---
+    function updateCartItemQty(cartItemId, delta) {
+      const idx = state.cart.findIndex(i => i.id === cartItemId);
+      if (idx === -1) return;
+
+      const newQty = state.cart[idx].qty + delta;
+      if (newQty <= 0) {
+        state.cart.splice(idx, 1);
+      } else {
+        state.cart[idx].qty = newQty;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function removeCartItem(cartItemId) {
+      state.cart = state.cart.filter(i => i.id !== cartItemId);
+      saveState();
+      renderAll();
+      showToast('Item removido do carrinho', '🗑️');
+    }
+
+    function confirmClearCart() {
+      openConfirmModal(
+        'Limpar carrinho atual?',
+        'Todos os itens selecionados serão removidos e o saldo do ticket será restaurado.',
+        () => {
+          state.cart = [];
+          saveState();
+          renderAll();
+          showToast('Carrinho esvaziado', '🧹');
+        }
+      );
+    }
+
+    function finalizePurchase() {
+      if (state.cart.length === 0) return;
+
+      const now = new Date();
+      const total = getCartTotal();
+
+      const purchaseRecord = {
+        id: 'buy_' + Date.now(),
+        dateISO: now.toISOString(),
+        monthKey: getCurrentMonthKey(now),
+        monthLabel: getMonthLabel(now),
+        total: total,
+        items: JSON.parse(JSON.stringify(state.cart))
+      };
+
+      state.history.unshift(purchaseRecord);
+      state.cart = [];
+      saveState();
+      renderAll();
+      showToast('Compra salva no histórico com sucesso!', '🎉');
+      navigateTo('history');
+    }
+
+    // --- Modal Ticket / Recarga ---
+    let ticketModalMode = 'add'; // 'add' (somar nova recarga) ou 'set' (redefinir total)
+
+    function openTicketModal() {
+      ticketModalMode = 'add';
+      setTicketModalMode('add');
+      const input = document.getElementById('ticket-input');
+      input.value = '';
+      updateTicketPreview();
+      const modal = document.getElementById('ticket-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 100);
+    }
+
+    function closeTicketModal() {
+      const modal = document.getElementById('ticket-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setTicketModalMode(mode) {
+      ticketModalMode = mode;
+      const addBtn = document.getElementById('mode-add-btn');
+      const setBtn = document.getElementById('mode-set-btn');
+      const label = document.getElementById('ticket-input-label');
+      const submitBtn = document.getElementById('ticket-submit-btn');
+      const input = document.getElementById('ticket-input');
+
+      if (mode === 'add') {
+        addBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold bg-white text-[#16A34A] shadow-xs transition';
+        setBtn.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        label.textContent = 'Valor da nova recarga a somar (R$)';
+        submitBtn.textContent = 'Adicionar Recarga ao Saldo';
+        input.value = '';
+      } else {
+        setBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold bg-white text-[#16A34A] shadow-xs transition';
+        addBtn.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        label.textContent = 'Novo valor total do ticket no mês (R$)';
+        submitBtn.textContent = 'Salvar Novo Valor Total';
+        input.value = state.ticketBudget > 0 ? state.ticketBudget.toFixed(2) : '';
+      }
+      updateTicketPreview();
+    }
+
+    function updateTicketPreview() {
+      const currentRemaining = getRemainingTicketBalance();
+      const inputVal = parseFloat(document.getElementById('ticket-input').value) || 0;
+      const newRemaining = ticketModalMode === 'add'
+        ? currentRemaining + inputVal
+        : (inputVal - getCurrentMonthSpent() - getCartTotal());
+
+      document.getElementById('modal-current-remaining').textContent = formatBRL(currentRemaining);
+      const newEl = document.getElementById('modal-new-remaining');
+      newEl.textContent = formatBRL(newRemaining);
+      newEl.className = `font-display font-extrabold text-sm ${newRemaining < 0 ? 'text-rose-600' : 'text-[#16A34A]'}`;
+    }
+
+    function setQuickTicket(amount) {
+      document.getElementById('ticket-input').value = amount.toFixed(2);
+      updateTicketPreview();
+    }
+
+    function saveTicketBudget(e) {
+      e.preventDefault();
+      const val = parseFloat(document.getElementById('ticket-input').value);
+      if (isNaN(val) || val < 0) return;
+
+      if (ticketModalMode === 'add') {
+        if (val <= 0) return;
+        state.ticketBudget = Number((state.ticketBudget + val).toFixed(2));
+        saveState();
+        closeTicketModal();
+        renderAll();
+        showToast(`Recarga de ${formatBRL(val)} adicionada!`, '💳');
+      } else {
+        state.ticketBudget = val;
+        saveState();
+        closeTicketModal();
+        renderAll();
+        showToast(`Ticket redefinido para ${formatBRL(val)}`, '💳');
+      }
+    }
+
+    // --- Modal Novo Item Personalizado ---
+    function openCustomProductModal() {
+      document.getElementById('custom-prod-name').value = '';
+      document.getElementById('custom-prod-cat').value = state.activeCategory || 'mercearia';
+      const modal = document.getElementById('custom-product-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('custom-prod-name').focus(), 100);
+    }
+
+    function closeCustomProductModal() {
+      const modal = document.getElementById('custom-product-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveCustomProduct(e) {
+      e.preventDefault();
+      const name = document.getElementById('custom-prod-name').value.trim();
+      const category = document.getElementById('custom-prod-cat').value;
+      const icon = document.getElementById('custom-prod-icon').value;
+
+      if (!name) return;
+
+      const newProd = {
+        id: 'custom_' + Date.now(),
+        name,
+        category,
+        icon,
+        popular: false
+      };
+
+      state.customProducts.push(newProd);
+      state.activeCategory = category;
+      saveState();
+      closeCustomProductModal();
+      renderAll();
+      // Abre imediatamente o modal de preço para o usuário já adicionar ao carrinho
+      openItemModal(newProd.id);
+    }
+
+    // --- Histórico Detalhes & Exclusão ---
+    function toggleHistoryDetails(elId) {
+      const el = document.getElementById(elId);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function deleteHistoryEntry(purchaseId) {
+      openConfirmModal(
+        'Excluir esta compra do histórico?',
+        'O valor gasto será estornado do seu saldo mensal.',
+        () => {
+          state.history = state.history.filter(p => p.id !== purchaseId);
+          saveState();
+          renderAll();
+          showToast('Registro excluído do histórico', '🗑️');
+        }
+      );
+    }
+
+    // --- Modal de Confirmação ---
+    let confirmCallback = null;
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    // --- Toast Feedback ---
+    let toastTimer = null;
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-message').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 7. INICIALIZAÇÃO DO APP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      navigateTo('home');
+    });
+  </script>
+</body>
+</html>
